@@ -58,6 +58,132 @@ neighbours).
 </tr>
 </table>
 
+## Installing
+
+The player is a dotnet tool, and the engines and hosts libraries, all on nuget.org. The player is
+installed and run from a terminal (PowerShell or Windows Terminal on Windows, Terminal on macOS)
+with .NET's own `dotnet` command.
+
+### The player
+
+1. Install the .NET 10 SDK, once, from [dotnet.microsoft.com](https://dotnet.microsoft.com/download/dotnet/10.0)
+   (the SDK, not just the runtime: installing a tool needs the SDK). From a terminal instead:
+   `winget install Microsoft.DotNet.SDK.10` on Windows, `brew install --cask dotnet-sdk` on macOS
+   with Homebrew; on Linux, see
+   [Install .NET on Linux](https://learn.microsoft.com/dotnet/core/install/linux) for your
+   distribution. `dotnet --version` should then print 10 or later.
+2. Install the player:
+
+   ```
+   dotnet tool install -g Daventry.Player
+   ```
+
+3. Play, pointing it at the folder that holds a game (see [Game data](#game-data)):
+
+   ```
+   daventry <game folder>
+   ```
+
+If the terminal says `daventry` is not found, open a new one: the first tool installed adds
+.NET's tools folder (`%USERPROFILE%\.dotnet\tools`, `~/.dotnet/tools`) to the path, and a
+terminal already open does not see that. On macOS and Linux with zsh, if a new terminal still
+does not find it, `dotnet tool install` printed the line to add to `~/.zprofile`.
+
+`dotnet tool update -g Daventry.Player` moves to the latest release, and `dotnet tool uninstall -g
+Daventry.Player` removes it. `daventry --help` lists the options.
+
+### The libraries
+
+The engines a program wants, and a host for a window (`Daventry.Host.Sdl`) or a web page
+(`Daventry.Host.Browser`) if it shows the game:
+
+```
+dotnet add package Daventry.Agi
+dotnet add package Daventry.Sci
+dotnet add package Daventry.Adl
+```
+
+## Game data
+
+Daventry ships no game data. Point it at a folder holding a game: the folder can hold the game
+itself or have it a folder or two down. The Hi-Res Adventures are read from their Apple II disk
+images.
+
+### Games on several CDs
+
+Daventry reads a game from one folder, so a game on several CDs is copied into one, as ScummVM asks.
+These have been set up and checked; when a disc carries no `RESOURCE.AUD`, ScummVM keeps the sound
+per disc, and so does Daventry.
+
+| Game | CDs | What goes in the folder |
+|---|---|---|
+| Lighthouse | 2 | The game files of both discs, with their `MOVIES`, `ROBOTS` and `PATCHES` folders. |
+| RAMA | 3 | Each disc's `RESMAP.00n`, `RESMDT.00n` and `RESSCI.00n`; disc 1's `RESOURCE.SFX` and `VERSION`; the `VMD`, `ROBOT`, `AUDIO` and `PATCHES` folders of all three, merged. |
+| Phantasmagoria | 7 | Each disc's `RESMAP`, `RESMDT` and `RESSCI` files, and its `RESOURCE.AUD` and `RESOURCE.SFX` renamed `RESAUD.00n` and `RESSFX.00n` (each disc's sound differs); disc 1's `VERSION` and `37.MAP`; the `ROBOT`, `VMD` and `PATCHES` folders of all seven. Four videos differ between discs (`ROBOT` 90, 91 and 462, `VMD` 5460); keep the copy most discs share. |
+| Phantasmagoria 2 | 5 | Each disc's `RESMAP`, `RESMDT` and `RESSCI` files; disc 1's `RESMAP.PAT`, `RESSCI.PAT`, `RESOURCE.AUD`, `RESOURCE.SFX`, `65535.MAP` and the patch files in its root (disc 5's sound files are smaller copies); the `DUK` and `PATCHES` folders of all five. |
+
+## Running
+
+`daventry <game folder>` plays the game in a window. Its options:
+
+| Option | What it does |
+|---|---|
+| `--scale N` | The window's starting size, N times the game's (default 3). The window can be resized freely and keeps the picture's aspect ratio. |
+| `--fullscreen` | Start in full screen. |
+| `--aspect` | Show 320×200 and 640×400 pictures at 4:3, the shape they had on a CRT; screenshots too. |
+| `--volume N` | Master volume in percent (default 75, the level ScummVM mixes at). |
+| `--sound NAME` | Sound hardware. SCI: `adlib` (default), `pcjr` (Tandy three-voice), `pc` (the speaker), `gm` or `mt32`. AGI: `pcjr` (default), `pc`, `ramp`, `amiga` or `mac`. |
+| `--soundfont FILE` | SCI: play the music as General MIDI through this SoundFont (implies `--sound gm`). |
+| `--mt32-roms DIR` | SCI: play the music on the MT-32 emulator with the ROMs in this folder (implies `--sound mt32`); `--mt32-model mt32` picks the MT-32 when the folder also holds CM-32L ROMs. |
+| `--no-digital-sfx` | SCI: play the synthesized version of sound effects that also have a digital sample. |
+| `--mono`, `--color` | ADL: monochrome or colour (colour by default, monochrome for Mystery House). |
+| `--scanlines` | ADL: darken every other line, as on a CRT. |
+| `--no-ntsc` | ADL: the sharper RGB-monitor colours (or a green monitor) instead of the NTSC TV emulation. |
+| `--saves DIR` | Keep saved games in this folder. |
+
+`daventry --help` lists the rest: headless screenshots and WAV captures, scripted keys, typing,
+clicks, saves and restores, the random seed, and the picture and view browser.
+
+| Key | While playing |
+|---|---|
+| Alt+Enter or F11 | Full screen on and off. |
+| Ctrl+Alt+A | Aspect ratio correction on and off. |
+| Ctrl+Alt+Up, Ctrl+Alt+Down | Volume up and down; the window title shows the setting. |
+| Ctrl+Alt+M | Mute. |
+
+### Saved games
+
+Saves go to `Daventry/saves` in the user's application data, one folder for all the games as in
+ScummVM: every file name starts with the game id, and the Quest for Glory games find the heroes the
+earlier ones exported. `--saves DIR` keeps them anywhere else. The per-game folders of earlier
+versions (`Daventry/saves/<game id>`) are moved into it on the next start. Daventry names SCI saves
+`<game id>.NNN` where ScummVM uses its target name, so a save moved to ScummVM may need renaming.
+
+## In the browser
+
+```
+dotnet run --project src/Daventry.Web               # a development server with the page
+dotnet publish src/Daventry.Web -c Release -o out   # static files for any web server
+```
+
+- The page asks for a game folder; click the picture to give it the keyboard. The keys are the
+  desktop's.
+- The Sound choice offers AdLib, PCjr/Tandy, the PC speaker, General MIDI and the Roland MT-32.
+  General MIDI asks for a SoundFont once and the MT-32 for its ROM files once (pick them all; the
+  page finds the pair). Both are kept in the browser, and the choice is remembered.
+- With "Keep in this browser" on (the default), a picked game is stored and listed under "Your
+  games" for next time.
+- The "Saved games" panel downloads saves (for the desktop player's save folder, or ScummVM's under
+  its own target name) and imports them from either.
+- `?game=<url of a manifest.json>` loads a game the server hosts instead (`tools/BrowserSmoke`
+  shows the manifest).
+- The engines log to the browser console, where the host also prints its ticks per second;
+  `daventryAudio` in the console shows whether sound is flowing (`state`, chunks `pushed` and
+  `audible`, `peak`, `underruns`).
+- The engines run on the .NET interpreter unless the page is published ahead of time, which needs
+  the `wasm-tools` workload: `dotnet workload install wasm-tools`, then
+  `dotnet publish src/Daventry.Web -c Release -p:WasmAot=true`.
+
 ## Status
 
 All of ScummVM's engine generations for Sierra's own games, from the Hi-Res Adventures through
@@ -250,100 +376,7 @@ lives in ScummVM and why it waits.
   keys, typing and the mouse, saves and restores through its own dialogs, and runs at 60 ticks a
   second at well under a millisecond a tick without ahead-of-time compilation.
 
-## Building and playing
-
-Requires the .NET 10 SDK.
-
-```
-dotnet build
-dotnet test
-dotnet run --project src/Daventry.Player -- <path-to-game-folder>
-```
-
-The game folder can hold the game itself or have it a folder or two down. The player also installs
-as a dotnet tool, `daventry` (`dotnet tool install -g Daventry.Player`).
-
-### Player options
-
-| Option | What it does |
-|---|---|
-| `--scale N` | The window's starting size, N times the game's (default 3). The window can be resized freely and keeps the picture's aspect ratio. |
-| `--fullscreen` | Start in full screen. |
-| `--aspect` | Show 320×200 and 640×400 pictures at 4:3, the shape they had on a CRT; screenshots too. |
-| `--volume N` | Master volume in percent (default 75, the level ScummVM mixes at). |
-| `--sound NAME` | Sound hardware. SCI: `adlib` (default), `pcjr` (Tandy three-voice), `pc` (the speaker), `gm` or `mt32`. AGI: `pcjr` (default), `pc`, `ramp`, `amiga` or `mac`. |
-| `--soundfont FILE` | SCI: play the music as General MIDI through this SoundFont (implies `--sound gm`). |
-| `--mt32-roms DIR` | SCI: play the music on the MT-32 emulator with the ROMs in this folder (implies `--sound mt32`); `--mt32-model mt32` picks the MT-32 when the folder also holds CM-32L ROMs. |
-| `--no-digital-sfx` | SCI: play the synthesized version of sound effects that also have a digital sample. |
-| `--mono`, `--color` | ADL: monochrome or colour (colour by default, monochrome for Mystery House). |
-| `--scanlines` | ADL: darken every other line, as on a CRT. |
-| `--no-ntsc` | ADL: the sharper RGB-monitor colours (or a green monitor) instead of the NTSC TV emulation. |
-| `--saves DIR` | Keep saved games in this folder. |
-
-`daventry --help` lists the rest: headless screenshots and WAV captures, scripted keys, typing,
-clicks, saves and restores, the random seed, and the picture and view browser.
-
-| Key | While playing |
-|---|---|
-| Alt+Enter or F11 | Full screen on and off. |
-| Ctrl+Alt+A | Aspect ratio correction on and off. |
-| Ctrl+Alt+Up, Ctrl+Alt+Down | Volume up and down; the window title shows the setting. |
-| Ctrl+Alt+M | Mute. |
-
-### Saved games
-
-Saves go to `Daventry/saves` in the user's application data, one folder for all the games as in
-ScummVM: every file name starts with the game id, and the Quest for Glory games find the heroes the
-earlier ones exported. `--saves DIR` keeps them anywhere else. The per-game folders of earlier
-versions (`Daventry/saves/<game id>`) are moved into it on the next start. Daventry names SCI saves
-`<game id>.NNN` where ScummVM uses its target name, so a save moved to ScummVM may need renaming.
-
-### Games on several CDs
-
-Daventry reads a game from one folder, so a game on several CDs is copied into one, as ScummVM asks.
-These have been set up and checked; when a disc carries no `RESOURCE.AUD`, ScummVM keeps the sound
-per disc, and so does Daventry.
-
-| Game | CDs | What goes in the folder |
-|---|---|---|
-| Lighthouse | 2 | The game files of both discs, with their `MOVIES`, `ROBOTS` and `PATCHES` folders. |
-| RAMA | 3 | Each disc's `RESMAP.00n`, `RESMDT.00n` and `RESSCI.00n`; disc 1's `RESOURCE.SFX` and `VERSION`; the `VMD`, `ROBOT`, `AUDIO` and `PATCHES` folders of all three, merged. |
-| Phantasmagoria | 7 | Each disc's `RESMAP`, `RESMDT` and `RESSCI` files, and its `RESOURCE.AUD` and `RESOURCE.SFX` renamed `RESAUD.00n` and `RESSFX.00n` (each disc's sound differs); disc 1's `VERSION` and `37.MAP`; the `ROBOT`, `VMD` and `PATCHES` folders of all seven. Four videos differ between discs (`ROBOT` 90, 91 and 462, `VMD` 5460); keep the copy most discs share. |
-| Phantasmagoria 2 | 5 | Each disc's `RESMAP`, `RESMDT` and `RESSCI` files; disc 1's `RESMAP.PAT`, `RESSCI.PAT`, `RESOURCE.AUD`, `RESOURCE.SFX`, `65535.MAP` and the patch files in its root (disc 5's sound files are smaller copies); the `DUK` and `PATCHES` folders of all five. |
-
-### In the browser
-
-```
-dotnet run --project src/Daventry.Web               # a development server with the page
-dotnet publish src/Daventry.Web -c Release -o out   # static files for any web server
-```
-
-- The page asks for a game folder; click the picture to give it the keyboard. The keys are the
-  desktop's.
-- The Sound choice offers AdLib, PCjr/Tandy, the PC speaker, General MIDI and the Roland MT-32.
-  General MIDI asks for a SoundFont once and the MT-32 for its ROM files once (pick them all; the
-  page finds the pair). Both are kept in the browser, and the choice is remembered.
-- With "Keep in this browser" on (the default), a picked game is stored and listed under "Your
-  games" for next time.
-- The "Saved games" panel downloads saves (for the desktop player's save folder, or ScummVM's under
-  its own target name) and imports them from either.
-- `?game=<url of a manifest.json>` loads a game the server hosts instead (`tools/BrowserSmoke`
-  shows the manifest).
-- The engines log to the browser console, where the host also prints its ticks per second;
-  `daventryAudio` in the console shows whether sound is flowing (`state`, chunks `pushed` and
-  `audible`, `peak`, `underruns`).
-- The engines run on the .NET interpreter unless the page is published ahead of time, which needs
-  the `wasm-tools` workload: `dotnet workload install wasm-tools`, then
-  `dotnet publish src/Daventry.Web -c Release -p:WasmAot=true`.
-
 ## Using the libraries
-
-`dotnet pack -c Release -o artifacts/packages` builds a NuGet package for each library and host,
-with symbol packages, and the player as the `daventry` dotnet tool. `tools/PackageSmoke/run.ps1
--Game <folder>` checks them the way a consumer would: a console app and a Blazor WebAssembly app
-restore them from that folder and play a game, and the tool is installed and takes a screenshot.
-Pushing a tag such as `v1.0.0` publishes them to nuget.org through GitHub Actions with
-Trusted Publishing (`.github/workflows/publish.yml`, whose header lists the one-time setup).
 
 An app references the engines it wants (`Daventry.Agi`, `Daventry.Sci`, `Daventry.Adl`) and brings
 a host. Without a window:
@@ -398,6 +431,23 @@ next tick. Game data is read through `IGameContainer`, which can be a directory 
 `tools` holds the table generators (`PortTables`), the browser and package smoke tests, the MT-32
 reference harness and the ScummVM round-trip notes;
 `assets/screenshots` holds the screenshots at the top of this page.
+
+## Building
+
+Requires the .NET 10 SDK.
+
+```
+dotnet build
+dotnet test
+dotnet run --project src/Daventry.Player -- <path-to-game-folder>
+```
+
+`dotnet pack -c Release -o artifacts/packages` builds a NuGet package for each library and host,
+with symbol packages, and the player as the `daventry` dotnet tool. `tools/PackageSmoke/run.ps1
+-Game <folder>` checks them the way a consumer would: a console app and a Blazor WebAssembly app
+restore them from that folder and play a game, and the tool is installed and takes a screenshot.
+Pushing a tag such as `v1.0.0` publishes them to nuget.org through GitHub Actions with
+Trusted Publishing (`.github/workflows/publish.yml`, whose header lists the one-time setup).
 
 ## Author
 
