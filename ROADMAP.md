@@ -16,7 +16,7 @@ left. Source references are to the ScummVM checkout (`scummvm/engines/agi`, `scu
 | SCI3 | Leisure Suit Larry 7, Lighthouse, RAMA and Phantasmagoria 2 reach play and save; VMD and Duck video. | ScummVM's HQ and black-lined video options. |
 | ADL | The seven Hi-Res Adventures play, in ScummVM's NTSC colour; saves exchange with ScummVM. | Text to speech, the debugger console. |
 | Browser host | Plays from the page, keeps games, saves in local storage. | Touch input, asynchronous storage for large games and many saves. |
-| Packages | Eight packages and the `daventry` tool, 1.0.0 on nuget.org; the CI workflow builds and tests on Windows, Linux and macOS. The public surface is the host contract and the engine providers, every member documented. | None; the next prerelease when there is something new to ship. |
+| Packages | Eight packages and the `daventry` tool, 1.0.1 on nuget.org; the CI workflow builds and tests on Windows and Linux on every push, and on macOS by hand and on release tags. The public surface is the host contract and the engine providers, every member documented. | None; the next prerelease when there is something new to ship. |
 
 Almost all of the checking so far is headless: scripted runs through each game's opening, plus
 targeted tests. Play in the window is what comes next (see Verification).
@@ -212,7 +212,9 @@ Ordered by what blocks playing a game through.
 
 ### Packages
 
-- The CI workflow has run on Windows, Linux and macOS since 2026-10-29.
+- The CI workflow has run on Windows, Linux and macOS since 2026-10-29. Since 2026-12-08, macOS is
+  `macos.yml`, run by hand and on release tags: a push's run waited hours for a hosted Mac, so
+  `build.yml` covers Windows and Linux only.
 - The public API pass is done (findings 1 to 14). `../daventry-playground` holds programs written against the
   packages the way anyone else would (AttractMode, Recorder with a host of its own, SaveRoundTrip),
   and its NOTES.md keeps numbered findings. Answered so far: 1 to 3 and 5 to 14 (see History,

@@ -1,0 +1,35 @@
+# Builds and tests on macOS, by hand from the Actions tab and on every release tag. It is kept out
+# of build.yml because GitHub's hosted Macs are scarce and a job can wait hours for one, which held
+# every push's run open; the engines are the same .NET code on every system, and Windows and Linux
+# judge each push. Run it before tagging a release, or let the tag run it alongside publish.yml.
+name: macOS
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: macos-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+
+      # warnings are errors (Directory.Build.props), so this also fails on a new warning
+      - name: Build
+        run: dotnet build -c Release
+
+      # the tests that need the Sierra game library skip themselves when it is not there
+      - name: Test
+        run: dotnet test -c Release --no-build
