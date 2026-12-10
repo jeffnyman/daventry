@@ -141,7 +141,7 @@ public class DetectionTests(ITestOutputHelper output)
     public void IdentifiesPreAgiGamesAndCreatesTheirEngines(string folderName, object gidValue, Type? engineType)
     {
         var gid = (AgiGameId)gidValue;
-        var folder = RealGameTests.AllDetectedFolders().Select(args => (string)args[0]).FirstOrDefault(f => f.Length > 0 && Path.GetFileName(f) == folderName);
+        var folder = RealGameTests.LibraryFolder(folderName);
         if (folder is null)
         {
             output.WriteLine($"{folderName} not found, skipping");
@@ -243,9 +243,8 @@ public class DetectionTests(ITestOutputHelper output)
     /// <summary>A folder of the library by name, found from the games root even when the AGI detector does not recognise it.</summary>
     private string? LibraryFolder(string name)
     {
-        var root = RealGameTests.GamesRoot;
-        var folder = root is null ? null : Path.Combine(root, name);
-        if (folder is null || !Directory.Exists(folder))
+        var folder = RealGameTests.LibraryFolder(name);
+        if (folder is null)
         {
             output.WriteLine($"{name} not found, skipping");
             return null;

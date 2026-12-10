@@ -548,33 +548,16 @@ internal sealed class EducationalRunner : IDisposable
     }
 }
 
-/// <summary>Where the tests find the disks: a folder under the games root.</summary>
+/// <summary>Where the tests find the disks: a folder in the games library, under any of its names.</summary>
 internal static class EducationalDisks
 {
     private static readonly Dictionary<string, string[]> FolderNames = new()
     {
-        ["dragonskeep"] = ["dragonskeep-apple2", "dragons-keep", "Dragon's Keep (woz-a-day collection)", Path.Combine("__INPROGRESS", "dragons-keep")],
-        ["trollstale"] = ["trollstale-apple2", "trolls-tale-appleII", Path.Combine("__INPROGRESS", "trolls-tale-appleII")],
+        ["dragonskeep"] = ["dragonskeep-apple2", "dragons-keep", "Dragon's Keep (woz-a-day collection)"],
+        ["trollstale"] = ["trollstale-apple2", "trolls-tale-appleII"],
     };
 
-    public static string? Folder(string gameId)
-    {
-        var root = Environment.GetEnvironmentVariable("DAVENTRY_GAMES");
-        if (string.IsNullOrEmpty(root))
-        {
-            var dir = new DirectoryInfo(AppContext.BaseDirectory);
-            while (dir is not null && !Directory.Exists(Path.Combine(dir.FullName, "sierra-games")))
-            {
-                dir = dir.Parent;
-            }
-
-            root = dir is null ? null : Path.Combine(dir.FullName, "sierra-games");
-        }
-
-        return root is null
-            ? null
-            : FolderNames[gameId].Select(name => Path.Combine(root, name)).FirstOrDefault(Directory.Exists);
-    }
+    public static string? Folder(string gameId) => AdlGames.Find(FolderNames[gameId]);
 
     public static AppleDosFiles? Files(string gameId)
     {

@@ -30,7 +30,7 @@ public class RealGameTests(ITestOutputHelper output)
         }
 
         var provider = new AgiEngineProvider();
-        foreach (var folder in Directory.EnumerateDirectories(root).Order())
+        foreach (var folder in LibraryFolders(root))
         {
             var found = provider.Detect(new DirectoryGameContainer(folder));
             if (found.Count > 0 && accept((AgiDetectedGame)found[0]))
@@ -153,6 +153,39 @@ public class RealGameTests(ITestOutputHelper output)
 
     /// <summary>The sierra-games folder, or null when it cannot be found.</summary>
     public static string? GamesRoot => FindGamesRoot();
+
+    // the shelves the library sorts games onto, besides the root itself
+    private static readonly string[] Shelves = [string.Empty, "__PORTED", "__INPROGRESS"];
+
+    // the names folders have had in the library, for the tests that ask for one by name
+    private static readonly Dictionary<string, string[]> OtherNames = new()
+    {
+        ["Mickeys_Space_Adventure"] = ["mickeys-space-adventure"],
+        ["Winnie_the_Pooh_-_In_the_Hundred_Acre_Wood"] = ["winnie-the-pooh"],
+        ["Trolls_Tale"] = ["trolls-tale-dos"],
+        ["Trolls_Tale_AppleII"] = ["trolls-tale-appleII"],
+    };
+
+    /// <summary>Every game folder in the library: the root's, and those on its shelves.</summary>
+    public static IEnumerable<string> LibraryFolders(string root)
+        => Shelves.Select(shelf => Path.Combine(root, shelf))
+            .Where(Directory.Exists)
+            .SelectMany(Directory.EnumerateDirectories)
+            .Where(folder => !Path.GetFileName(folder).StartsWith("__", StringComparison.Ordinal))
+            .Order();
+
+    /// <summary>A folder of the library by name, under any name it has had and on any shelf; null when it is not there.</summary>
+    public static string? LibraryFolder(string name)
+    {
+        var root = FindGamesRoot();
+        if (root is null)
+        {
+            return null;
+        }
+
+        string[] names = [name, .. OtherNames.GetValueOrDefault(name, [])];
+        return names.SelectMany(n => Shelves.Select(shelf => Path.Combine(root, shelf, n))).FirstOrDefault(Directory.Exists);
+    }
 
     private static string? FindGamesRoot()
     {

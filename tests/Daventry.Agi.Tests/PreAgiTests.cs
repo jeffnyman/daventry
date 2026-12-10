@@ -87,8 +87,7 @@ public class PreAgiTests(ITestOutputHelper output)
         }
     }
 
-    private static string? GameFolder(string name)
-        => RealGameTests.AllDetectedFolders().Select(args => (string)args[0]).FirstOrDefault(f => f.Length > 0 && Path.GetFileName(f) == name);
+    private static string? GameFolder(string name) => RealGameTests.LibraryFolder(name);
 
     private Session? Start(string folderName, int seed, ISaveStore? saves = null)
     {

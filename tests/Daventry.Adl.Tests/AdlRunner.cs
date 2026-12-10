@@ -130,16 +130,19 @@ internal sealed class AdlRunner : IDisposable
 
 internal static class AdlGames
 {
-    public static string? Folder(int number)
+    public static string? Folder(int number) => Find($"hires{number}-apple2");
+
+    /// <summary>
+    /// The first of the named folders found in the library, at its root or on the shelves it sorts
+    /// games onto (__PORTED, __INPROGRESS); null when none is there.
+    /// </summary>
+    public static string? Find(params string[] names)
     {
         var root = FindGamesRoot();
-        if (root is null)
-        {
-            return null;
-        }
-
-        var folder = Path.Combine(root, $"hires{number}-apple2");
-        return Directory.Exists(folder) ? folder : null;
+        return root is null
+            ? null
+            : names.SelectMany(name => new[] { string.Empty, "__PORTED", "__INPROGRESS" }.Select(shelf => Path.Combine(root, shelf, name)))
+                .FirstOrDefault(Directory.Exists);
     }
 
     private static string? FindGamesRoot()
