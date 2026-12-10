@@ -32,9 +32,15 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
-      # ahead-of-time compilation to WebAssembly needs the wasm-tools workload
+      # ahead-of-time compilation to WebAssembly needs the wasm-tools workload for net10.0. The
+      # runner's newest SDK builds the project (11.0 on the image of 2026-12, beside the 10.0 that
+      # setup-dotnet adds), and a newer SDK names the workload for an older target wasm-tools-net10
       - name: WebAssembly tools
-        run: dotnet workload install wasm-tools
+        run: |
+          major=$(dotnet --version | cut -d. -f1)
+          if [ "$major" = "10" ]; then workload=wasm-tools; else workload=wasm-tools-net10; fi
+          echo "SDK $(dotnet --version): installing $workload"
+          dotnet workload install $workload
 
       - name: Publish
         run: dotnet publish src/Daventry.Web -c Release -o site -p:WasmAot=true
