@@ -68,7 +68,7 @@ internal sealed partial class DisplayA2
         return (graphics, monoText ? null : BuildMonoNtscTable(filters));
     }
 
-    private void RenderNtsc(int startY, int endY, Func<int, int, byte> getBits, NtscWriter writer)
+    private void RenderNtsc(int startY, int endY, DotSource getDots, NtscWriter writer)
     {
         var buf = _renderBuf!;
         for (int y = startY; y < endY; ++y)
@@ -80,18 +80,7 @@ internal sealed partial class DisplayA2
 
             for (int x = 0; x <= GfxPitch; ++x)
             {
-                int bits = 0;
-                if (x < GfxPitch)
-                {
-                    byte m = getBits(y, x);
-                    bits = DoublePixelMasks[m & 0x7f];
-                    if ((m & 0x80) != 0)
-                    {
-                        bits = (bits << 1) | lastBit;
-                    }
-
-                    lastBit = (bits >> 13) & 1;
-                }
+                int bits = x < GfxPitch ? getDots(y, x, ref lastBit) : 0;
 
                 // because of the pre-render, the extra chunk at the end feeds in more bits
                 for (int b = 0; b < 14; ++b)

@@ -672,6 +672,27 @@ internal sealed class AppleDosFiles : GameFiles
         return new SeekableReadStream(bytes, offset, bytes.Length - offset);
     }
 
+    /// <summary>
+    /// A text file's sectors as they are, zeros and all: what a random-access file needs, whose
+    /// records sit at fixed offsets with zeros between them.
+    /// </summary>
+    public byte[] ReadTextSectors(string fileName)
+    {
+        if (!_toc.TryGetValue(fileName, out var entry))
+        {
+            throw new FileNotFoundException($"Failed to locate '{fileName}' in '{_disk.Name}'");
+        }
+
+        var bytes = new byte[entry.Sectors.Count * SectorSize];
+        for (int i = 0; i < entry.Sectors.Count; i++)
+        {
+            var (track, sector) = entry.Sectors[i];
+            Sector(track, sector).Read(bytes.AsSpan(i * SectorSize, SectorSize));
+        }
+
+        return bytes;
+    }
+
     private SeekableReadStream Sector(int track, int sector)
         => _disk.CreateReadStream(track, sector) ?? throw new InvalidDataException($"Error reading '{_disk.Name}' at track {track}, sector {sector}");
 
@@ -732,7 +753,8 @@ internal sealed class AppleDosFiles : GameFiles
             for (int i = 0; i < 7; ++i)
             {
                 var sectorList = (Track: stream.ReadByte(), Sector: stream.ReadByte());
-                byte type = stream.ReadByte();
+                // the high bit marks a locked file, which ScummVM does not expect
+                byte type = (byte)(stream.ReadByte() & 0x7f);
                 for (int j = 0; j < FilenameLength; j++)
                 {
                     name[j] = (char)(stream.ReadByte() & 0x7f);

@@ -15,6 +15,7 @@ left. Source references are to the ScummVM checkout (`scummvm/engines/agi`, `scu
 | SCI2 and SCI2.1 | King's Quest VII, Space Quest 6, Police Quest 4, Quest for Glory 4, Mother Goose Deluxe and Phantasmagoria reach play, and all but Mother Goose Deluxe (untried) save; Robot and VMD video. | AVI and SEQ video, a `kMessageBox` dialog. |
 | SCI3 | Leisure Suit Larry 7, Lighthouse, RAMA and Phantasmagoria 2 reach play and save; VMD and Duck video. | ScummVM's HQ and black-lined video options. |
 | ADL | The seven Hi-Res Adventures play, in ScummVM's NTSC colour; saves exchange with ScummVM. | Text to speech, the debugger console. |
+| Apple II educational | Dragon's Keep plays, from title to the last animal freed; not in ScummVM, a port of its Applesoft programs. | Troll's Tale's Apple II release (same engine), saves. |
 | Browser host | Plays from the page, keeps games, saves in local storage. | Touch input, asynchronous storage for large games and many saves. |
 | Packages | Eight packages and the `daventry` tool, 1.0.1 on nuget.org; the CI workflow builds and tests on Windows and Linux on every push, and on macOS by hand and on release tags. The public surface is the host contract and the engine providers, every member documented. | None; the next prerelease when there is something new to ship. |
 
@@ -1207,3 +1208,42 @@ their `MOVIES`, `ROBOTS` and `PATCHES` folders, 947 MB).
   this machine); the next person with a game folder should try one there.
 - Next: executables for each platform attached to the releases, after the player opens a folder
   picker when started with no arguments (a double-clicked program has no arguments).
+
+### Dragon's Keep (2026-12-10)
+
+- Dragon's Keep (Sierra, 1983, programmed by Al Lowe), the first of the Apple II educational
+  games, plays from the woz-a-day collection's `.woz`. ScummVM does not have it, so there is no
+  source to port: the four Applesoft programs on the disk (HELLO, DRAGON HELLO, TEACH and GAME, all
+  dated 4/7/83) are ported statement by statement into `Daventry.Adl/Educational`, BASIC line
+  numbers in the comments, and the rooms, choices and texts are read from the disk's random-access
+  text files (CODE, ITEM, CONG, MESSAGE, HERE, GONE). It comes in through `AdlEngineProvider`
+  (engine id `adl`, game id `dragonskeep`), so no host changed and the public API did not move.
+- `ApplesoftEngine` is the machine the programs ran on: the text screen with inverse and flashing
+  text and the flashing cursor of GET, the soft switches, lo-res (new in `DisplayA2`: blocks drawn
+  from the text page, in step with the colour carrier), the keyboard latch the programs clear
+  before each GET, the speaker loops the programs poke into page 3, and BLOAD. Troll's Tale's
+  Apple II release shares this engine (its disk has the same PICDRAWF, MUSIC and CLEAR/MUSIC); it
+  is the next game for it.
+- Pictures: made with Penguin Software's Graphics Magician, drawn by the disk's own PICDRAWF on a
+  6502 core (`Cpu6502`, the documented instructions). PICDRAWF calls four Applesoft ROM routines,
+  HCOLOR=, HPOSN, HGLIN and BKGND, written anew in `PictureDrawer` (the ROM is not needed and was
+  not used), HGLIN being ScummVM's `GraphicsMan_v1::drawLine`, its port of the same routine. The
+  drawing runs at about the Apple II's speed, as the original visibly drew, from rough cycle
+  counts.
+- Checked: a Python 6502 with the same ROM routines drew every picture first, and room 1, the
+  front room and the title match the three woz-a-day screenshots; the C# drawer matches the Python
+  one byte for byte over all 42 rooms, 17 animal pictures and the logo (`DragonsKeepTests`). Lo-res
+  blocks show their colour numbers. Headless runs go through TEACH (practice, the surprise, the
+  plot pages, the credits) into the first room, and through the whole game: a path-finder over the
+  CODE file frees all sixteen animals, stepping out and back in when the dragon blocks, to the
+  win and the reboot. The title, a lo-res screen and two rooms were looked at in the NTSC render,
+  and the player detects the disk and takes a screenshot.
+- Fixed in `AppleDosFiles` on the way: a locked file's type has its high bit set, and every file
+  on this disk is locked; the type is now read without it. `ReadTextSectors` reads a text file's
+  sectors as they are, for random-access files.
+- Timing is estimated, not measured: an empty FOR-NEXT pass as 1 ms, the title's key loop as
+  2.5 ms a pass, the &T and CALL 770 tones from the cycle counts of their 6502 loops. Compare with
+  AppleWin or MAME when one is to hand.
+- Also: `Microsoft.AspNetCore.Components.*` moved from 10.0.10 to 10.0.16. A new advisory on
+  `Microsoft.Extensions.Validation` 10.0.10 (GHSA-rqwp-67g9-2w53), which they bring in, failed the
+  restore with warnings as errors.

@@ -1,4 +1,5 @@
 using Daventry.Adl.Detection;
+using Daventry.Adl.Educational;
 using Daventry.Core.Hosting;
 using Daventry.Core.Storage;
 
@@ -6,6 +7,8 @@ namespace Daventry.Adl;
 
 /// <summary>
 /// Recognises the Hi-Res Adventures and creates their engines. Port of ScummVM's ADL metaengine.
+/// It also plays the first of Sierra's Apple II educational games, Dragon's Keep, which ScummVM
+/// does not have: an Applesoft BASIC game with Graphics Magician pictures, ported here.
 /// </summary>
 public sealed class AdlEngineProvider : IEngineProvider
 {
@@ -34,11 +37,27 @@ public sealed class AdlEngineProvider : IEngineProvider
     public bool Ntsc { get; init; } = true;
 
     /// <inheritdoc/>
-    public IReadOnlyList<DetectedGame> Detect(IGameContainer game) => new AdlDetector(game, Log).Detect();
+    public IReadOnlyList<DetectedGame> Detect(IGameContainer game)
+        => [.. new AdlDetector(game, Log).Detect(), .. new EducationalDetector(game, Log).Detect()];
 
     /// <inheritdoc/>
     public Engine Create(IHost host, IGameContainer game, DetectedGame detected)
     {
+        if (detected is EducationalDetectedGame educational)
+        {
+            if (educational.Unverified)
+            {
+                Log.Warning("adl.detect", $"{educational.Title}: the disk is not the dump this port was made from. The game may not play correctly.");
+            }
+
+            var educationalOptions = new DisplayOptions(Color ?? true, Scanlines, MonoText, Apple2eCursor, Ntsc);
+            return educational.GameId switch
+            {
+                "dragonskeep" => new DragonsKeepEngine(host, game, educational, educationalOptions),
+                _ => throw new NotSupportedException($"{educational.Title}: no engine for {educational.GameId}."),
+            };
+        }
+
         if (detected is not AdlDetectedGame adl)
         {
             throw new ArgumentException("Not an ADL detection result.", nameof(detected));

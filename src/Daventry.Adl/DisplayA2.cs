@@ -93,6 +93,8 @@ internal sealed partial class DisplayA2 : Display
     private readonly byte[] _frameBuf = new byte[GfxSize];
     private readonly byte[] _row = new byte[RenderBufWidth];
     private readonly Func<TimeSpan> _clock;
+    private readonly DotSource _textDots;
+    private readonly DotSource _hiResDots;
     private bool _showCursor;
     private bool _blink;
 
@@ -102,6 +104,8 @@ internal sealed partial class DisplayA2 : Display
     {
         _clock = clock;
         Options = options;
+        _textDots = Dots(TextBits);
+        _hiResDots = Dots((y, x) => _frameBuf[y * GfxPitch + x]);
         Screen = new Surface8(ScreenWidth, ScreenHeight);
         if (options.Ntsc)
         {
@@ -122,6 +126,12 @@ internal sealed partial class DisplayA2 : Display
 
     /// <summary>The colours the screen's pixels index.</summary>
     public static Rgb[] Palette { get; } = BuildPalette();
+
+    /// <summary>
+    /// Shows lo-res graphics instead of hi-res: the 40 by 48 blocks of the text page, two to a
+    /// character, as Applesoft's GR draws them.
+    /// </summary>
+    public bool LoRes { get; set; }
 
     /// <summary>The Apple II frame buffer, for tests.</summary>
     public ReadOnlySpan<byte> FrameBuffer => _frameBuf;
@@ -267,11 +277,11 @@ internal sealed partial class DisplayA2 : Display
         bool colorText = CurrentMode == Mode.Mixed && Options.Color && !Options.MonoText;
         if (Options.Ntsc)
         {
-            RenderNtsc(startY, GfxHeight, TextBits, colorText ? _ntscGfxWriter! : _ntscTextWriter!);
+            RenderNtsc(startY, GfxHeight, _textDots, colorText ? _ntscGfxWriter! : _ntscTextWriter!);
             return;
         }
 
-        Render(startY, GfxHeight, TextBits, colorText ? Writer.Color : TextWriter);
+        Render(startY, GfxHeight, _textDots, colorText ? Writer.Color : TextWriter);
     }
 
     public override void RenderGraphics()
@@ -284,11 +294,11 @@ internal sealed partial class DisplayA2 : Display
         int endY = CurrentMode == Mode.Graphics ? GfxHeight : GfxHeight - SplitHeight;
         if (Options.Ntsc)
         {
-            RenderNtsc(0, endY, (y, x) => _frameBuf[y * GfxPitch + x], _ntscGfxWriter!);
+            RenderNtsc(0, endY, GraphicsDots, _ntscGfxWriter!);
             return;
         }
 
-        Render(0, endY, (y, x) => _frameBuf[y * GfxPitch + x], Options.Color ? Writer.Color : Writer.Green);
+        Render(0, endY, GraphicsDots, Options.Color ? Writer.Color : Writer.Green);
     }
 
     private enum Writer
@@ -328,7 +338,7 @@ internal sealed partial class DisplayA2 : Display
         return (byte)(b & 0x7f);
     }
 
-    private void Render(int startY, int endY, Func<int, int, byte> getBits, Writer writer)
+    private void Render(int startY, int endY, DotSource getDots, Writer writer)
     {
         var pixels = Screen.Pixels;
         for (int y = startY; y < endY; ++y)
@@ -340,18 +350,7 @@ internal sealed partial class DisplayA2 : Display
 
             for (int x = 0; x <= GfxPitch; ++x)
             {
-                int bits = 0;
-                if (x < GfxPitch)
-                {
-                    byte m = getBits(y, x);
-                    bits = DoublePixelMasks[m & 0x7f];
-                    if ((m & 0x80) != 0)
-                    {
-                        bits = (bits << 1) | lastBit;
-                    }
-
-                    lastBit = (bits >> 13) & 1;
-                }
+                int bits = x < GfxPitch ? getDots(y, x, ref lastBit) : 0;
 
                 // the extra chunk at the end feeds the pre-render
                 for (int b = 0; b < 14; ++b)
@@ -381,6 +380,56 @@ internal sealed partial class DisplayA2 : Display
         }
 
         Dirty = true;
+    }
+
+    /// <summary>The 14 dots a column of a line shows, first dot in the lowest bit; <paramref name="lastBit"/> carries a delayed byte's last dot on.</summary>
+    private delegate int DotSource(int y, int x, ref int lastBit);
+
+    private DotSource GraphicsDots => LoRes ? LoResDots : _hiResDots;
+
+    /// <summary>Dots from a byte of seven pixels, each two dots wide; with the high bit set they are delayed by one dot.</summary>
+    private static DotSource Dots(Func<int, int, byte> getBits)
+        => (int y, int x, ref int lastBit) =>
+        {
+            byte m = getBits(y, x);
+            int bits = DoublePixelMasks[m & 0x7f];
+            if ((m & 0x80) != 0)
+            {
+                bits = (bits << 1) | lastBit;
+            }
+
+            lastBit = (bits >> 13) & 1;
+            return bits;
+        };
+
+    /// <summary>
+    /// A lo-res block's dots: its colour number repeated, in step with the colour carrier, so a
+    /// block in an odd column starts two dots into the pattern.
+    /// </summary>
+    private int LoResDots(int y, int x, ref int lastBit)
+    {
+        int c = TextBuf[(y >> 3) * TextColumns + x];
+        c = ((y & 4) != 0 ? c >> 4 : c) & 0x0f;
+        int pattern = c * 0x1111;
+        int r = (x * 14) & 3;
+        int bits = ((pattern >> r) | (pattern << (16 - r))) & 0x3fff;
+        lastBit = (bits >> 13) & 1;
+        return bits;
+    }
+
+    /// <summary>Applesoft's PLOT: a lo-res block, in the low nibble of a character for an even row and the high nibble for an odd one.</summary>
+    public void PlotLoRes(int x, int y, int color)
+    {
+        ref byte b = ref TextBuf[(y >> 1) * TextColumns + x];
+        b = (y & 1) == 0 ? (byte)((b & 0xf0) | (color & 0x0f)) : (byte)((b & 0x0f) | ((color & 0x0f) << 4));
+    }
+
+    /// <summary>Loads the hi-res page as the machine holds it, in its interleaved order; a short page leaves the rest black.</summary>
+    public void LoadHiRes(ReadOnlySpan<byte> page)
+    {
+        var bytes = new byte[0x2000];
+        page[..Math.Min(page.Length, bytes.Length)].CopyTo(bytes);
+        LoadFrameBuffer(new SeekableReadStream(bytes));
     }
 
     private void WriteFrameBuffer(int x, int y, byte color, byte mask)

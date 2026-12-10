@@ -197,6 +197,7 @@ next step. [ROADMAP.md](https://github.com/jeffnyman/daventry/blob/main/ROADMAP.
 | SCI2 and SCI2.1 | King's Quest VII, Space Quest 6, Police Quest 4, Quest for Glory 4, Phantasmagoria, Mixed-Up Mother Goose Deluxe | Reach play and save (Mother Goose Deluxe's saves are untried): the plane renderer, transitions, digital audio, Robot and VMD video. |
 | SCI3 | Leisure Suit Larry 7, Lighthouse, RAMA, Phantasmagoria 2 | Play their openings into the first scene and save; Phantasmagoria 2's Duck videos play in true colour. |
 | ADL | The Hi-Res Adventures: Mission Asteroid, Mystery House, Wizard and the Princess, Cranston Manor, Ulysses and the Golden Fleece, Time Zone, The Dark Crystal | Playable from Apple II disk images, in ScummVM's NTSC colour, with ScummVM's saved games. |
+| Apple II educational | Dragon's Keep | Playable from its Apple II disk image, pictures and all. Not in ScummVM: a port of the game's own Applesoft programs. |
 
 | Host | What it is |
 |---|---|
@@ -358,6 +359,13 @@ lives in ScummVM and why it waits.
   the games' tones and bells.
 - **Saved games:** ScummVM's ADL format, exchanged with a ScummVM build in both directions.
 - **Not ported:** the text-to-speech option, and the debugger console and its scripted input.
+- **Dragon's Keep** (1983), the first of Sierra's Apple II educational games, programmed by Al Lowe,
+  plays from its DOS 3.3 disk (the woz-a-day collection's `.woz`) through the ADL package. ScummVM
+  does not have it: its four Applesoft BASIC programs are ported statement by statement, with
+  rooms, choices and texts read from the disk's random-access files. The pictures, made with
+  Penguin Software's Graphics Magician, are drawn by the disk's own drawing code on a small 6502
+  with the Applesoft ROM's hi-res routines written anew (no ROM is needed), at about the speed the
+  Apple II drew them. The teaching program's lo-res screen and the speaker's tunes are there too.
 
 ### Browser host
 
@@ -417,7 +425,7 @@ ADL NTSC colours.
 | `Daventry.Audio` | Mixer, sound chip emulation, the General MIDI SoundFont synthesiser (MeltySynth, MIT licence) and the MT-32 emulator (a port of Munt, LGPL 2.1 or later) shared by the engines. |
 | `Daventry.Agi` | AGI interpreter, with the preAGI games. |
 | `Daventry.Sci` | SCI interpreter. |
-| `Daventry.Adl` | ADL interpreter, for the Apple II Hi-Res Adventures. |
+| `Daventry.Adl` | ADL interpreter, for the Apple II Hi-Res Adventures, and Dragon's Keep. |
 | `Daventry.Host.Sdl` | SDL3 implementation of the host contract. |
 | `Daventry.Host.Browser` | Browser implementation of the host contract as a Blazor component (`DaventryPlayer`): canvas, Web Audio, local storage, folder reading with subfolders and a game library in IndexedDB (`BrowserGameLibrary`). |
 | `Daventry.Player` | Command line player. Packaged as a dotnet tool. |

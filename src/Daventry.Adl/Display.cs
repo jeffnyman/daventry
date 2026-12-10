@@ -108,6 +108,22 @@ internal abstract class Display
 
     public void SetCharAtCursor(byte c) => TextBuf[CursorPos] = c;
 
+    /// <summary>Fills the whole text page with one byte, the cursor staying where it is.</summary>
+    public void FillText(byte value) => Array.Fill(TextBuf, value);
+
+    /// <summary>Blanks from the cursor to the end of its line (the Apple II monitor's CLREOL).</summary>
+    public void ClearToEndOfLine()
+    {
+        int end = (CursorPos / TextWidth + 1) * TextWidth;
+        Array.Fill(TextBuf, (byte)AsciiToNative(' '), CursorPos, end - CursorPos);
+    }
+
+    /// <summary>Blanks from the cursor to the end of the screen (the monitor's CLREOP).</summary>
+    public void ClearToEndOfScreen() => Array.Fill(TextBuf, (byte)AsciiToNative(' '), CursorPos, TextBuf.Length - CursorPos);
+
+    /// <summary>The cursor's column and row.</summary>
+    public (int X, int Y) Cursor => (CursorPos % TextWidth, CursorPos / TextWidth);
+
     public void ScrollUp()
     {
         Array.Copy(TextBuf, TextWidth, TextBuf, 0, (TextHeight - 1) * TextWidth);
