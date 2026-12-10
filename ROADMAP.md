@@ -17,7 +17,7 @@ left. Source references are to the ScummVM checkout (`scummvm/engines/agi`, `scu
 | ADL | The seven Hi-Res Adventures play, in ScummVM's NTSC colour; saves exchange with ScummVM. | Text to speech, the debugger console. |
 | Apple II educational | Dragon's Keep and the Apple II Troll's Tale play, from title to win; not in ScummVM, ports of their Applesoft programs. | Timing measured against an emulator, saves. |
 | Browser host | Plays from the page, keeps games, saves in local storage. | Touch input, asynchronous storage for large games and many saves. |
-| Packages | Eight packages and the `daventry` tool, 1.0.1 on nuget.org; the CI workflow builds and tests on Windows and Linux on every push, and on macOS by hand and on release tags. The public surface is the host contract and the engine providers, every member documented. | None; the next prerelease when there is something new to ship. |
+| Packages | Eight packages and the `daventry` tool, 1.0.1 on nuget.org; the CI workflow builds and tests on Windows and Linux on every push, and on macOS by hand and on release tags. The public surface is the host contract and the engine providers, every member documented. | Executables for each platform attached to the releases; the next prerelease when there is something new to ship. |
 
 Almost all of the checking so far is headless: scripted runs through each game's opening, plus
 targeted tests. Play in the window is what comes next (see Verification).
@@ -1269,3 +1269,20 @@ their `MOVIES`, `ROBOTS` and `PATCHES` folders, 947 MB).
   NTSC render, and the player lists the disk once.
 - The tests also look for the disks in `__INPROGRESS/dragons-keep` and
   `__INPROGRESS/trolls-tale-appleII` under the games root, where they are being packaged.
+
+### The player asks for a folder (2026-12-10)
+
+- Started with no game folder, as a double-clicked program is, the player opens the system's
+  folder dialog through SDL (`SdlDialogs` in Daventry.Host.Sdl: `SDL_ShowOpenFolderDialog`, its
+  callback awaited while the events are pumped, and SDL's message boxes). A folder with no game
+  brings a message with "Choose another folder" and "Quit"; Cancel quits. The folder a game was
+  found in is kept in `Daventry/last-folder.txt` in the user's application data, and the dialog
+  opens there next time. An engine that cannot play the game says so in a message box too.
+- `--list`, `--info` and `--screenshot` without a folder still print the usage, as does a machine
+  with no display (SDL's video does not start, as over SSH).
+- Checked on Windows 11, the dialog driven through UI Automation: a folder without a game, the
+  message, another try at the Troll's Tale disk, which opened in the window and was remembered; and
+  Cancel, which exits with 0. Not checked: Linux (the dialog goes through the desktop portal or
+  zenity) and macOS.
+- On Windows the player is still a console program, so a double-click also opens a console
+  window, where its log goes. Next: the executables for each platform for the releases.

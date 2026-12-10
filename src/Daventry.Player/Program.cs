@@ -242,7 +242,10 @@ internal static class Program
             }
         }
 
-        if (options.GamePath is null)
+        // started with no folder, as a double-clicked program is: ask for one, unless the options
+        // are for the console or there is no display to ask on
+        bool picking = options.GamePath is null;
+        if (picking && (options.ListOnly || options.Info || options.Screenshot is not null || !SdlDialogs.Available()))
         {
             PrintUsage();
             return 2;
@@ -310,6 +313,12 @@ internal static class Program
             .Add(new SciEngineProvider { PreferDigitalSfx = !options.NoDigitalSfx, SoundDevice = options.SciSoundDevice, SoundFont = soundFont, Mt32Roms = mt32Roms })
             .Add(new AdlEngineProvider { Log = log, Color = options.AdlColor, Scanlines = options.Scanlines, Ntsc = options.AdlNtsc });
 
+        options.GamePath ??= PickGame(registry);
+        if (options.GamePath is null)
+        {
+            return 0;
+        }
+
         if (registry.DetectInDirectory(options.GamePath) is not var (container, detected))
         {
             Console.Error.WriteLine($"No AGI, SCI or ADL game found in {options.GamePath} or its subfolders");
@@ -370,6 +379,11 @@ internal static class Program
         catch (NotSupportedException ex)
         {
             Console.Error.WriteLine(ex.Message);
+            if (picking)
+            {
+                SdlDialogs.ShowError("Daventry", ex.Message);
+            }
+
             return 3;
         }
 
@@ -380,6 +394,60 @@ internal static class Program
         }
 
         return 0;
+    }
+
+    /// <summary>
+    /// Asks for a game folder until one has a game in it or the player gives up: the folder, or
+    /// null. The dialog opens where the last game was found.
+    /// </summary>
+    private static string? PickGame(EngineRegistry registry)
+    {
+        var remembered = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Daventry", "last-folder.txt");
+        string? last = null;
+        try
+        {
+            last = File.Exists(remembered) ? File.ReadAllText(remembered).Trim() : null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+        }
+
+        try
+        {
+            while (SdlDialogs.PickFolder(last) is { } folder)
+            {
+                last = folder;
+                if (registry.DetectInDirectory(folder) is not null)
+                {
+                    try
+                    {
+                        Directory.CreateDirectory(Path.GetDirectoryName(remembered)!);
+                        File.WriteAllText(remembered, folder);
+                    }
+                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                    {
+                    }
+
+                    return folder;
+                }
+
+                if (!SdlDialogs.Ask(
+                    "Daventry",
+                    $"No AGI, SCI or ADL game was found in {folder} or its subfolders.",
+                    "Choose another folder",
+                    "Quit"))
+                {
+                    break;
+                }
+            }
+
+            return null;
+        }
+        finally
+        {
+            SdlDialogs.Close();
+        }
     }
 
     private static void ApplyDebugOptions(Engine engine, Options options)
@@ -634,6 +702,7 @@ internal static class Program
     private static void PrintUsage()
     {
         Console.WriteLine("usage: daventry <game-folder> [options]");
+        Console.WriteLine("  with no game folder, asks for one in a folder dialog");
         Console.WriteLine("  plays Sierra's AGI, SCI and ADL (the Apple II Hi-Res Adventures) games");
         Console.WriteLine("  --scale N          initial window or screenshot scale factor (default 3); the window can be resized");
         Console.WriteLine("  --fullscreen       start in full screen (Alt+Enter or F11 toggles it while playing)");

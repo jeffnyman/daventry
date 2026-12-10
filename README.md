@@ -128,7 +128,9 @@ per disc, and so does Daventry.
 
 ## Running
 
-`daventry <game folder>` plays the game in a window. Its options:
+`daventry <game folder>` plays the game in a window. Started with no folder, as it is when
+double-clicked, it asks for one in the system's folder dialog, which opens where the last game was
+found. Its options:
 
 | Option | What it does |
 |---|---|
