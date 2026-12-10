@@ -19,7 +19,7 @@ on:
         required: true
 
 permissions:
-  contents: read
+  contents: write   # the GitHub release for a tag
   id-token: write   # Trusted Publishing exchanges the workflow's OIDC token for a short-lived key
 
 jobs:
@@ -72,3 +72,37 @@ jobs:
             dotnet nuget push $package.FullName --api-key $env:NUGET_API_KEY --source https://api.nuget.org/v3/index.json --skip-duplicate
             if ($LASTEXITCODE -ne 0) { throw "pushing $($package.Name) failed" }
           }
+
+      # a tag also gets a GitHub release: the notes the packages carry (PackageReleaseNotes in
+      # Directory.Build.props), how to install that version, and the packages attached. A version
+      # with a suffix (0.4.0-alpha) is marked a prerelease. A run by hand publishes packages only.
+      - name: GitHub release
+        if: github.event_name == 'push'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $version = "${{ steps.version.outputs.version }}"
+          $tag = "${{ github.ref_name }}"
+          [xml]$props = Get-Content Directory.Build.props
+          $notes = @($props.Project.PropertyGroup | ForEach-Object { $_.PackageReleaseNotes } | Where-Object { $_ })[0]
+          if (-not $notes) { throw "no PackageReleaseNotes in Directory.Build.props" }
+          $body = @(
+            $notes.Trim()
+            ''
+            '## Install'
+            ''
+            '```'
+            "dotnet tool install -g Daventry.Player --version $version"
+            '```'
+            ''
+            'The libraries are [on nuget.org](https://www.nuget.org/packages?q=Daventry). Daventry ships no game data; you need your own copies of the games.'
+          ) -join "`n"
+          Set-Content -Path release-notes.md -Value $body -Encoding utf8NoBOM
+          $files = @(Get-ChildItem artifacts/packages -Filter *.nupkg | ForEach-Object { $_.FullName })
+          $flags = @('--title', "Daventry $version", '--notes-file', 'release-notes.md', '--verify-tag')
+          if ($version -match '-') { $flags += '--prerelease' }
+          gh release view $tag *> $null
+          if ($LASTEXITCODE -eq 0) { Write-Host "release $tag exists; left as it is"; exit 0 }
+          gh release create $tag @files @flags
+          if ($LASTEXITCODE -ne 0) { throw "creating the release for $tag failed" }
