@@ -1,4 +1,5 @@
-# Publishes the NuGet packages to nuget.org with Trusted Publishing: no API key is stored anywhere.
+# Publishes the NuGet packages to nuget.org with Trusted Publishing: no API key is stored anywhere,
+# and builds the standalone players (one file each, no .NET needed) that a tag's release carries.
 # Push a tag such as v0.1.0-alpha (the tag without its "v" becomes the package version), or run the
 # workflow by hand from the Actions tab with a version.
 #
@@ -23,7 +24,13 @@ permissions:
   id-token: write   # Trusted Publishing exchanges the workflow's OIDC token for a short-lived key
 
 jobs:
+  players:
+    uses: ./.github/workflows/players.yml
+    with:
+      version: ${{ github.event_name == 'workflow_dispatch' && inputs.version || github.ref_name }}
+
   publish:
+    needs: players
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v5
@@ -53,6 +60,12 @@ jobs:
           name: packages
           path: artifacts/packages
 
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: player-*
+          path: artifacts/players
+          merge-multiple: true
+
       - name: NuGet login
         id: login
         uses: NuGet/login@v1
@@ -74,7 +87,7 @@ jobs:
           }
 
       # a tag also gets a GitHub release: the notes the packages carry (PackageReleaseNotes in
-      # Directory.Build.props), how to install that version, and the packages attached. A version
+      # Directory.Build.props), how to install that version, and the players and packages attached. A version
       # with a suffix (0.4.0-alpha) is marked a prerelease. A run by hand publishes packages only.
       - name: GitHub release
         if: github.event_name == 'push'
@@ -90,7 +103,15 @@ jobs:
           $body = @(
             $notes.Trim()
             ''
-            '## Install'
+            '## Play'
+            ''
+            'Download the player for your system below, unpack it and start `daventry`. It asks for the folder that holds a game; `daventry <game folder>` starts one from a terminal. No .NET is needed.'
+            ''
+            '- Windows: `win-x64`. Windows may warn about a program from an unknown publisher: More info, then Run anyway.'
+            '- Linux: `linux-x64`.'
+            '- macOS: `osx-arm64` for Apple silicon, `osx-x64` for Intel. The player is not notarised: after unpacking, run `xattr -d com.apple.quarantine daventry` once, then `./daventry`.'
+            ''
+            'With .NET 10 installed, the player is also a .NET tool:'
             ''
             '```'
             "dotnet tool install -g Daventry.Player --version $version"
@@ -99,7 +120,9 @@ jobs:
             'The libraries are [on nuget.org](https://www.nuget.org/packages?q=Daventry). Daventry ships no game data; you need your own copies of the games.'
           ) -join "`n"
           Set-Content -Path release-notes.md -Value $body -Encoding utf8NoBOM
-          $files = @(Get-ChildItem artifacts/packages -Filter *.nupkg | ForEach-Object { $_.FullName })
+          $players = @(Get-ChildItem artifacts/players | ForEach-Object { $_.FullName })
+          if ($players.Count -ne 4) { throw "expected four players, found $($players.Count)" }
+          $files = $players + @(Get-ChildItem artifacts/packages -Filter *.nupkg | ForEach-Object { $_.FullName })
           $flags = @('--title', "Daventry $version", '--notes-file', 'release-notes.md', '--verify-tag')
           if ($version -match '-') { $flags += '--prerelease' }
           gh release view $tag *> $null

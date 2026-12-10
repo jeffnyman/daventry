@@ -1,0 +1,75 @@
+# Builds the standalone players, one file each with the .NET runtime and SDL inside, for Windows,
+# Linux and macOS. The publish workflow calls it for a release, which carries them; run it by hand
+# from the Actions tab to try the players without publishing anything.
+name: Players
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: "Version, with or without its v"
+        type: string
+        required: true
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to stamp, for example 1.1.0-test"
+        type: string
+        required: true
+        default: "0.0.0-test"
+
+permissions:
+  contents: read
+
+jobs:
+  # each player is built on its own system: the macOS ones need the ad-hoc signature that only a
+  # Mac applies, and a tar.gz made on Linux or macOS keeps the executable bit
+  players:
+    strategy:
+      matrix:
+        include:
+          - { os: windows-latest, rid: win-x64 }
+          - { os: ubuntu-latest, rid: linux-x64 }
+          - { os: macos-latest, rid: osx-arm64 }
+          - { os: macos-latest, rid: osx-x64 }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Publish
+        shell: pwsh
+        run: |
+          $version = "${{ inputs.version }}" -replace '^v', ''
+          if ($version -notmatch '^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$') { throw "not a version: $version" }
+          dotnet publish src/Daventry.Player -c Release -r ${{ matrix.rid }} -o artifacts/player -p:Version=$version
+          if ($LASTEXITCODE -ne 0) { throw "publishing the ${{ matrix.rid }} player failed" }
+
+          # it starts: the usage, without a window (the Intel Mac build cannot run on the Apple
+          # silicon runner)
+          if ("${{ matrix.rid }}" -ne 'osx-x64') {
+            $exe = if ("${{ matrix.rid }}" -like 'win-*') { 'artifacts/player/daventry.exe' } else { 'artifacts/player/daventry' }
+            & $exe --help
+            if ($LASTEXITCODE -ne 0) { throw "the ${{ matrix.rid }} player did not start" }
+          }
+
+          # the executable alone (the libraries' symbol files stay behind) and the licence
+          $name = "daventry-$version-${{ matrix.rid }}"
+          New-Item -ItemType Directory -Force artifacts/players | Out-Null
+          Copy-Item LICENSE artifacts/player/LICENSE
+          Push-Location artifacts/player
+          if ("${{ matrix.rid }}" -like 'win-*') {
+            Compress-Archive -Path daventry.exe, LICENSE -DestinationPath "../players/$name.zip"
+          } else {
+            tar -czf "../players/$name.tar.gz" daventry LICENSE
+          }
+          Pop-Location
+          Get-ChildItem artifacts/players
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: player-${{ matrix.rid }}
+          path: artifacts/players

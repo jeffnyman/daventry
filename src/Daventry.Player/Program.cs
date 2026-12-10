@@ -251,6 +251,13 @@ internal static class Program
             return 2;
         }
 
+        if (picking)
+        {
+            LeaveOwnConsole();
+            AppDomain.CurrentDomain.UnhandledException += (_, e) =>
+                SdlDialogs.ShowError("Daventry", $"Daventry stopped with an error:\n\n{(e.ExceptionObject as Exception)?.Message ?? e.ExceptionObject.ToString()}");
+        }
+
         var log = new TextWriterLog(Console.Out, options.Verbose ? LogLevel.Debug : LogLevel.Info);
 
         // a SoundFont alone is enough to ask for General MIDI; General MIDI needs one
@@ -317,6 +324,12 @@ internal static class Program
         if (options.GamePath is null)
         {
             return 0;
+        }
+
+        if (!Directory.Exists(options.GamePath))
+        {
+            Console.Error.WriteLine($"No such folder: {options.GamePath}");
+            return 1;
         }
 
         if (registry.DetectInDirectory(options.GamePath) is not var (container, detected))
@@ -395,6 +408,25 @@ internal static class Program
 
         return 0;
     }
+
+    /// <summary>
+    /// On Windows, a double-clicked console program gets a console window of its own, empty but
+    /// for the log: it is let go, so only the dialog and the game show. Started from a terminal,
+    /// the console is shared with the shell and stays.
+    /// </summary>
+    private static void LeaveOwnConsole()
+    {
+        if (OperatingSystem.IsWindows() && ConsoleProcessCount(new uint[2], 2) == 1)
+        {
+            FreeConsole();
+        }
+    }
+
+    [System.Runtime.InteropServices.DllImport("kernel32.dll", EntryPoint = "GetConsoleProcessList")]
+    private static extern uint ConsoleProcessCount(uint[] processes, uint count);
+
+    [System.Runtime.InteropServices.DllImport("kernel32.dll")]
+    private static extern bool FreeConsole();
 
     /// <summary>
     /// Asks for a game folder until one has a game in it or the player gives up: the folder, or

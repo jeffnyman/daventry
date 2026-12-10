@@ -70,6 +70,14 @@ with .NET's own `dotnet` command.
 
 ### The player
 
+The simplest way: download the player for your system from the
+[latest release](https://github.com/jeffnyman/daventry/releases/latest) (Windows, Linux, and macOS for Apple silicon or Intel), unpack it
+and start `daventry`. It needs nothing else installed, and asks for the folder that holds a game.
+On macOS the player is not notarised: run `xattr -d com.apple.quarantine daventry` once after
+unpacking. The release notes say more.
+
+Or, with .NET, install it as a .NET tool, which `dotnet tool update` keeps current:
+
 1. Install the .NET 10 SDK, once, from [dotnet.microsoft.com](https://dotnet.microsoft.com/download/dotnet/10.0)
    (the SDK, not just the runtime: installing a tool needs the SDK). From a terminal instead:
    `winget install Microsoft.DotNet.SDK.10` on Windows, `brew install --cask dotnet-sdk` on macOS

@@ -8,7 +8,20 @@
     <ToolCommandName>daventry</ToolCommandName>
     <!-- a tool installed under a newer runtime should still start -->
     <RollForward>Major</RollForward>
+    <ApplicationIcon>daventry.ico</ApplicationIcon>
     <Description>Command line player for Sierra's AGI, SCI and ADL games: dotnet tool install -g Daventry.Player, then daventry &lt;game folder&gt;.</Description>
+  </PropertyGroup>
+
+  <!-- the standalone players attached to the releases: dotnet publish -r win-x64 (or linux-x64,
+       osx-arm64, osx-x64) gives one file with the runtime and SDL inside, no .NET needed to run it -->
+  <PropertyGroup Condition="'$(RuntimeIdentifier)' != ''">
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <DebugType>none</DebugType>
+    <PublishDocumentationFiles>false</PublishDocumentationFiles>
+    <PublishReferencesDocumentationFiles>false</PublishReferencesDocumentationFiles>
   </PropertyGroup>
 
   <!-- SDL3 ships native libraries for every platform; a desktop tool does not need the Android

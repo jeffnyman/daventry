@@ -17,7 +17,7 @@ left. Source references are to the ScummVM checkout (`scummvm/engines/agi`, `scu
 | ADL | The seven Hi-Res Adventures play, in ScummVM's NTSC colour; saves exchange with ScummVM. | Text to speech, the debugger console. |
 | Apple II educational | Dragon's Keep and the Apple II Troll's Tale play, from title to win; not in ScummVM, ports of their Applesoft programs. | Timing measured against an emulator, saves. |
 | Browser host | Plays from the page, keeps games, saves in local storage. | Touch input, asynchronous storage for large games and many saves. |
-| Packages | Eight packages and the `daventry` tool, 1.0.1 on nuget.org; the CI workflow builds and tests on Windows and Linux on every push, and on macOS by hand and on release tags. The public surface is the host contract and the engine providers, every member documented. | Executables for each platform attached to the releases; the next prerelease when there is something new to ship. |
+| Packages | Eight packages and the `daventry` tool, 1.0.1 on nuget.org; the CI workflow builds and tests on Windows and Linux on every push, and on macOS by hand and on release tags. The public surface is the host contract and the engine providers, every member documented. | The players for Linux and macOS untried on those systems (built and started in CI only). |
 
 Almost all of the checking so far is headless: scripted runs through each game's opening, plus
 targeted tests. Play in the window is what comes next (see Verification).
@@ -1285,4 +1285,27 @@ their `MOVIES`, `ROBOTS` and `PATCHES` folders, 947 MB).
   Cancel, which exits with 0. Not checked: Linux (the dialog goes through the desktop portal or
   zenity) and macOS.
 - On Windows the player is still a console program, so a double-click also opens a console
-  window, where its log goes. Next: the executables for each platform for the releases.
+  window, where its log goes (since let go: see below).
+
+### Players for each platform (2026-12-10)
+
+- `players.yml` builds the player as one self-contained file for `win-x64`, `linux-x64`,
+  `osx-arm64` and `osx-x64`, each on its own system (the macOS apphost needs the ad-hoc signature
+  only a Mac applies; a tar.gz from Linux or macOS keeps the executable bit), starts each but the
+  Intel Mac one (`--help`) and archives it with the licence: `daventry-<version>-<rid>.zip` for
+  Windows, `.tar.gz` for the rest. `publish.yml` calls it for a tag and attaches the four archives
+  to the release with the packages; the release notes now lead with them, the .NET tool second.
+  Run by hand, `players.yml` builds them without publishing anything.
+- The project carries the settings: any `dotnet publish -r <rid>` is self-contained, single-file,
+  compressed (40 MB for Windows), without symbols. The executable has the project's icon.
+- A double-clicked player on Windows lets go of the console window it was given
+  (`GetConsoleProcessList` says it is the console's only process), so only the dialog and the
+  game show; from a terminal the console is shared and kept. Without a folder, an error that
+  stops the player is shown in a message box, and a game folder that does not exist is an error
+  line, no longer a stack trace.
+- Checked on Windows: the published file lists and refuses as the tool does, and started as
+  Explorer starts it, no console window appears, the dialog does, and Dragon's Keep opens.
+  Not checked: the Linux and macOS players on those systems, beyond CI starting them.
+- The tests that need the library also look on its `__PORTED` and `__INPROGRESS` shelves and
+  under the folders' new names: the ADL, preAGI and Apple II folders had moved there, and their
+  tests had been skipping without a word (they all pass).
