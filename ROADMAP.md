@@ -1199,7 +1199,11 @@ their `MOVIES`, `ROBOTS` and `PATCHES` folders, 947 MB).
   Pages' source is GitHub Actions, and the `github-pages` environment lets `main` and `v*` tags
   deploy. Checked before the first deployment: the page published without AOT and served from a
   `/daventry/` subfolder loads in headless Chrome, its folder picker present, nothing fetched from
-  outside the subfolder but the browser's own `/favicon.ico`. Not checked locally: the AOT build
-  (no wasm-tools here) and a game playing from the subfolder (no game library on this machine).
+  outside the subfolder but the browser's own `/favicon.ico`. The first run failed: the runner's
+  image has the 11.0 SDK, which builds the project and names the workload for net10.0
+  `wasm-tools-net10`; the step now installs the name the SDK uses. The second built in five minutes
+  and deployed, and the live page loads in headless Chrome with its folder picker and no error, its
+  AOT runtime 8 MB over the wire. Not checked: a game playing on the live page (no game library on
+  this machine); the next person with a game folder should try one there.
 - Next: executables for each platform attached to the releases, after the player opens a folder
   picker when started with no arguments (a double-clicked program has no arguments).
