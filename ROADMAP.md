@@ -1185,3 +1185,21 @@ their `MOVIES`, `ROBOTS` and `PATCHES` folders, 947 MB).
 - The README's NuGet badge shows the stable version (`nuget/v`), as Distaff's and Maniacal's do,
   where it showed the newest prerelease (`nuget/vpre`).
 - Published (2026-11-03): all eight packages listed; the libraries' baseline is 1.0.1 since.
+
+### GitHub releases and the hosted page (2026-12-10)
+
+- macOS CI moved out of `build.yml` into `macos.yml`, run by hand and on release tags: the push of
+  2026-12-08 waited more than two hours for a hosted Mac, holding the run open.
+- The five tags got GitHub releases, their notes from each tag's `PackageReleaseNotes`, the alphas
+  marked prereleases. `publish.yml` now makes the release for a new tag itself, with the notes,
+  the install command and the `.nupkg` files attached (a run by hand publishes packages only).
+- The browser page is published to GitHub Pages, https://jeffnyman.github.io/daventry/, by
+  `pages.yml` on every release tag and by hand: compiled ahead of time (the wasm-tools workload on
+  the runner), with the `<base>` element rewritten to `/daventry/` and `404.html` a copy of the page.
+  Pages' source is GitHub Actions, and the `github-pages` environment lets `main` and `v*` tags
+  deploy. Checked before the first deployment: the page published without AOT and served from a
+  `/daventry/` subfolder loads in headless Chrome, its folder picker present, nothing fetched from
+  outside the subfolder but the browser's own `/favicon.ico`. Not checked locally: the AOT build
+  (no wasm-tools here) and a game playing from the subfolder (no game library on this machine).
+- Next: executables for each platform attached to the releases, after the player opens a folder
+  picker when started with no arguments (a double-clicked program has no arguments).

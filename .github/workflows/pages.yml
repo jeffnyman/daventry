@@ -1,0 +1,65 @@
+# Publishes the browser page (src/Daventry.Web) to GitHub Pages, at
+# https://<owner>.github.io/<repository>/, on every release tag and by hand from the Actions tab.
+# The page is built ahead of time (WasmAot), which makes the interpreters several times faster.
+#
+# One-time setup, already done for jeffnyman/daventry:
+#   - Settings > Pages > Source: GitHub Actions
+#   - Settings > Environments > github-pages: allow tags matching v* to deploy, besides main
+name: Pages
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write      # deploy to Pages
+  id-token: write   # the deployment proves where it came from with the workflow's OIDC token
+
+# one deployment at a time, and a newer one waits rather than cancelling one under way
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+
+      # ahead-of-time compilation to WebAssembly needs the wasm-tools workload
+      - name: WebAssembly tools
+        run: dotnet workload install wasm-tools
+
+      - name: Publish
+        run: dotnet publish src/Daventry.Web -c Release -o site -p:WasmAot=true
+
+      # a project site is served from /<repository>/, not from the root; the page resolves
+      # everything through NavigationManager.BaseUri, so the base element is all that changes.
+      # 404.html is the page again, so a link with a path still opens it.
+      - name: Base path
+        run: |
+          base="/${{ github.event.repository.name }}/"
+          sed -i "s|<base href=\"/\" />|<base href=\"$base\" />|" site/wwwroot/index.html
+          grep -q "<base href=\"$base\" />" site/wwwroot/index.html || { echo "base element not rewritten"; exit 1; }
+          cp site/wwwroot/index.html site/wwwroot/404.html
+          touch site/wwwroot/.nojekyll
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site/wwwroot
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

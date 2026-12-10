@@ -60,6 +60,10 @@ neighbours).
 
 ## Installing
 
+**To play without installing anything**, open [jeffnyman.github.io/daventry](https://jeffnyman.github.io/daventry/)
+in a desktop browser and pick a game's folder. The page is this repository's browser host, published
+with every release; the game's files stay in your browser (see [In the browser](#in-the-browser)).
+
 The player is a dotnet tool, and the engines and hosts libraries, all on nuget.org. The player is
 installed and run from a terminal (PowerShell or Windows Terminal on Windows, Terminal on macOS)
 with .NET's own `dotnet` command.
@@ -160,6 +164,9 @@ versions (`Daventry/saves/<game id>`) are moved into it on the next start. Daven
 `<game id>.NNN` where ScummVM uses its target name, so a save moved to ScummVM may need renaming.
 
 ## In the browser
+
+The page is published at [jeffnyman.github.io/daventry](https://jeffnyman.github.io/daventry/) with
+every release tag (`.github/workflows/pages.yml`, compiled ahead of time). To run it yourself:
 
 ```
 dotnet run --project src/Daventry.Web               # a development server with the page
