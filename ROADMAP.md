@@ -17,7 +17,7 @@ left. Source references are to the ScummVM checkout (`scummvm/engines/agi`, `scu
 | ADL | The seven Hi-Res Adventures play, in ScummVM's NTSC colour; saves exchange with ScummVM. | Text to speech, the debugger console. |
 | Apple II educational | Dragon's Keep and the Apple II Troll's Tale play, from title to win; not in ScummVM, ports of their Applesoft programs. | Timing measured against an emulator, saves. |
 | Browser host | Plays from the page, keeps games, saves in local storage. | Touch input, asynchronous storage for large games and many saves. |
-| Packages | Eight packages and the `daventry` tool, 1.0.1 on nuget.org; the CI workflow builds and tests on Windows and Linux on every push, and on macOS by hand and on release tags. The public surface is the host contract and the engine providers, every member documented. | The players for Linux and macOS untried on those systems (built and started in CI only). |
+| Packages | Eight packages and the `daventry` tool, 1.0.1 on nuget.org and 1.1.0 prepared; the CI workflow builds and tests on Windows and Linux on every push, and on macOS by hand and on release tags. The public surface is the host contract and the engine providers, every member documented. | The players for Linux and macOS untried on those systems (built and started in CI only). |
 
 Almost all of the checking so far is headless: scripted runs through each game's opening, plus
 targeted tests. Play in the window is what comes next (see Verification).
@@ -1309,3 +1309,11 @@ their `MOVIES`, `ROBOTS` and `PATCHES` folders, 947 MB).
 - The tests that need the library also look on its `__PORTED` and `__INPROGRESS` shelves and
   under the folders' new names: the ADL, preAGI and Apple II folders had moved there, and their
   tests had been skipping without a word (they all pass).
+
+### 1.1.0 prepared (2026-12-10)
+
+- The version is 1.1.0: new games (Dragon's Keep, the Apple II Troll's Tale), the folder dialog,
+  the standalone players, and one new public type (`SdlDialogs`), nothing removed, so a minor
+  version. The release notes in `Directory.Build.props` say so for nuget.org and the GitHub
+  release. Package validation still compares with 1.0.1; once 1.1.0 is published the baseline
+  moves to it.

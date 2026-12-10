@@ -27,14 +27,14 @@
     <RepositoryUrl>https://github.com/jeffnyman/daventry</RepositoryUrl>
     <PackageProjectUrl>https://github.com/jeffnyman/daventry</PackageProjectUrl>
     <!-- dotnet pack -p:VersionSuffix=alpha.2 for the next prerelease; an empty suffix is a release -->
-    <VersionPrefix>1.0.1</VersionPrefix>
+    <VersionPrefix>1.1.0</VersionPrefix>
     <VersionSuffix></VersionSuffix>
     <!-- nuget.org renders a package's README as Markdown alone, without the HTML the GitHub one
          uses: the packages carry NUGET.md, the same in Markdown, with links that work there -->
     <PackageReadmeFile>NUGET.md</PackageReadmeFile>
     <PackageIcon>icon.png</PackageIcon>
     <PackageTags>sierra;agi;sci;adl;apple2;adventure;interpreter;scummvm;retro;games;blazor</PackageTags>
-    <PackageReleaseNotes>The page on nuget.org, fixed: nuget.org renders a package's README as Markdown alone, and 1.0.0's, the one on GitHub, lost its title, badges, screenshots and author there with the HTML it uses. The packages now carry the same README in Markdown, with links that work on nuget.org, and its NuGet badge shows the stable version. Nothing else has changed: the player and the libraries are 1.0.0's, and so is the public API.</PackageReleaseNotes>
+    <PackageReleaseNotes>Two games ScummVM does not have: Sierra's first Apple II educational games, Dragon's Keep and the Apple II Troll's Tale (both 1983, programmed by Al Lowe), play from their DOS 3.3 disk images (.woz, .do, .dsk) through Daventry.Adl, ports of their Applesoft programs that draw with the disks' own Graphics Magician code, at the Apple II's pace. Standalone players for Windows, Linux and macOS (Apple silicon and Intel) are attached to the GitHub release: one file each, no .NET needed. Started without a game folder, as a double-clicked program is, the player asks for one in the system's folder dialog and remembers where the last game was. Also: the Blazor packages Daventry.Host.Browser depends on move to 10.0.16 for a Microsoft.Extensions.Validation advisory, and Daventry.Host.Sdl gains SdlDialogs. Nothing was removed from the public API.</PackageReleaseNotes>
   </PropertyGroup>
 
   <ItemGroup Condition="'$(IsPackable)' == 'true'">
