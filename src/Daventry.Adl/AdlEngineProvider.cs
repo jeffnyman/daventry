@@ -7,8 +7,9 @@ namespace Daventry.Adl;
 
 /// <summary>
 /// Recognises the Hi-Res Adventures and creates their engines. Port of ScummVM's ADL metaengine.
-/// It also plays the first of Sierra's Apple II educational games, Dragon's Keep, which ScummVM
-/// does not have: an Applesoft BASIC game with Graphics Magician pictures, ported here.
+/// It also plays the first two of Sierra's Apple II educational games, Dragon's Keep and the Apple II
+/// Troll's Tale, which ScummVM does not have: Applesoft BASIC games with Graphics Magician pictures,
+/// ported here.
 /// </summary>
 public sealed class AdlEngineProvider : IEngineProvider
 {
@@ -54,6 +55,7 @@ public sealed class AdlEngineProvider : IEngineProvider
             return educational.GameId switch
             {
                 "dragonskeep" => new DragonsKeepEngine(host, game, educational, educationalOptions),
+                "trollstale" => new TrollsTaleEngine(host, game, educational, educationalOptions),
                 _ => throw new NotSupportedException($"{educational.Title}: no engine for {educational.GameId}."),
             };
         }

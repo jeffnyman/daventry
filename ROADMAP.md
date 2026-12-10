@@ -15,7 +15,7 @@ left. Source references are to the ScummVM checkout (`scummvm/engines/agi`, `scu
 | SCI2 and SCI2.1 | King's Quest VII, Space Quest 6, Police Quest 4, Quest for Glory 4, Mother Goose Deluxe and Phantasmagoria reach play, and all but Mother Goose Deluxe (untried) save; Robot and VMD video. | AVI and SEQ video, a `kMessageBox` dialog. |
 | SCI3 | Leisure Suit Larry 7, Lighthouse, RAMA and Phantasmagoria 2 reach play and save; VMD and Duck video. | ScummVM's HQ and black-lined video options. |
 | ADL | The seven Hi-Res Adventures play, in ScummVM's NTSC colour; saves exchange with ScummVM. | Text to speech, the debugger console. |
-| Apple II educational | Dragon's Keep plays, from title to the last animal freed; not in ScummVM, a port of its Applesoft programs. | Troll's Tale's Apple II release (same engine), saves. |
+| Apple II educational | Dragon's Keep and the Apple II Troll's Tale play, from title to win; not in ScummVM, ports of their Applesoft programs. | Timing measured against an emulator, saves. |
 | Browser host | Plays from the page, keeps games, saves in local storage. | Touch input, asynchronous storage for large games and many saves. |
 | Packages | Eight packages and the `daventry` tool, 1.0.1 on nuget.org; the CI workflow builds and tests on Windows and Linux on every push, and on macOS by hand and on release tags. The public surface is the host contract and the engine providers, every member documented. | None; the next prerelease when there is something new to ship. |
 
@@ -1247,3 +1247,25 @@ their `MOVIES`, `ROBOTS` and `PATCHES` folders, 947 MB).
 - Also: `Microsoft.AspNetCore.Components.*` moved from 10.0.10 to 10.0.16. A new advisory on
   `Microsoft.Extensions.Validation` 10.0.10 (GHSA-rqwp-67g9-2w53), which they bring in, failed the
   restore with warnings as errors.
+
+### Troll's Tale on the Apple II (2026-12-10)
+
+- The Apple II Troll's Tale (a `.do` dump, not the PC booter ScummVM's preAGI engine plays)
+  is the same design as Dragon's Keep, dated the same day: HELLO, TROLL HELLO, TEACH and GAME,
+  with the same PICDRAWF, MUSIC and CLEAR/MUSIC. What the two share moved into
+  `EducationalEngine` (HELLO, the title and its question, TEACH's practice, the room data, the
+  choices, the prompts and the tones); `DragonsKeepEngine` and `TrollsTaleEngine` keep their own
+  texts, credits and GAME. Detected as `adl:trollstale`; only it is detected in its folder.
+- New in its GAME: rooms the troll never enters and rooms with looped animation (GAME's DATA
+  lines), the guard whose room opens once all sixteen treasures are found, the crown drawn where
+  the troll's picture was, and the end in room 44. A looped room draws its LOOPn.SPC over and over
+  until a key is in the latch: the animation is the drawing itself (every pass ends on the same
+  screen), so it needs the drawing at the Apple II's speed. The key only stops it, as GET clears
+  the latch after, and the cursor waits on line 22 whatever the choice was; both kept.
+- Checked: every picture (43 rooms, 16 treasures, the four animations, the troll, the crown, the
+  logo) byte for byte against the Python 6502; TEACH into the first room; a whole game, all
+  sixteen treasures, the guard, the crown and the end, to the reboot; an animation stopped by a
+  key. The cave, the fireplace's coals, King Mark at the end and the title were looked at in the
+  NTSC render, and the player lists the disk once.
+- The tests also look for the disks in `__INPROGRESS/dragons-keep` and
+  `__INPROGRESS/trolls-tale-appleII` under the games root, where they are being packaged.

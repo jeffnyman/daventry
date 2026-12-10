@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <IsPackable>true</IsPackable>
-    <Description>Sierra On-Line's ADL interpreter for the Hi-Res Adventures (Mystery House to The Dark Crystal), ported from ScummVM, and Sierra's Apple II educational game Dragon's Keep.</Description>
+    <Description>Sierra On-Line's ADL interpreter for the Hi-Res Adventures (Mystery House to The Dark Crystal), ported from ScummVM, and Sierra's Apple II educational games Dragon's Keep and Troll's Tale.</Description>
   </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Daventry.Adl.Tests" />

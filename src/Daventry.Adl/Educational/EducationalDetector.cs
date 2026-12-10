@@ -16,7 +16,7 @@ internal sealed record EducationalDetectedGame(string GameId, string Title, stri
 
 /// <summary>
 /// Finds the Apple II educational games Sierra wrote in Applesoft BASIC, with pictures made with the
-/// Graphics Magician: Dragon's Keep (1983). ScummVM does not have them. A DOS 3.3 disk is
+/// Graphics Magician: Dragon's Keep and the Apple II Troll's Tale (1983). ScummVM does not have them. A DOS 3.3 disk is
 /// recognised by its catalog; it is a known release when its programs match the dump the port was
 /// made from (the woz-a-day collection's).
 /// </summary>
@@ -27,6 +27,7 @@ internal sealed class EducationalDetector(IGameContainer game, ILog? log = null)
     private static readonly Description[] Descriptions =
     [
         new("dragonskeep", "Dragon's Keep", ["DRAGON HELLO", "GAME", "TEACH", "PICDRAWF", "CODE", "HERE", "GONE", "MESSAGE"], "GAME", "e4612c27c59aa16229a820ccd425fe2b"),
+        new("trollstale", "Troll's Tale", ["TROLL HELLO", "GAME", "TEACH", "PICDRAWF", "CODE", "HERE", "GONE", "MESSAGE"], "GAME", "9156e20e578ea9ba28f01d226b4ec7cc"),
     ];
 
     private readonly ILog _log = log ?? NullLog.Instance;

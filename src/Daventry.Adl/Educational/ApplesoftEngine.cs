@@ -84,6 +84,9 @@ internal abstract class ApplesoftEngine : Engine
     /// <summary>True while the game waits for a key, for tests and headless runs.</summary>
     public bool AwaitingInput { get; private set; }
 
+    /// <summary>True while a picture animates until a key, for tests.</summary>
+    public bool Animating { get; private set; }
+
     /// <summary>Host events not yet read, for tests.</summary>
     internal int PendingEvents => _events.Count;
 
@@ -395,6 +398,30 @@ internal abstract class ApplesoftEngine : Engine
         }
 
         ShowDrawing();
+    }
+
+    /// <summary>
+    /// Draws a picture over and over until a key is in the latch, checked after each pass as
+    /// PEEK(49152) does: an animation made of the drawing itself. The key stays in the latch.
+    /// </summary>
+    protected async Task Animate(byte[] picture, int address)
+    {
+        Animating = true;
+        AwaitingInput = true;
+        try
+        {
+            do
+            {
+                await DrawPicture(picture, address, PictureDrawer.DrawOver);
+                await Scheduler.Delay(PollIntervalMs);
+            }
+            while (!ShouldQuit && !_events.Any(e => ToApple(e) is not null));
+        }
+        finally
+        {
+            Animating = false;
+            AwaitingInput = false;
+        }
     }
 
     private PictureDrawer LoadDrawer()
